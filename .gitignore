@@ -46,3 +46,11 @@ next-env.d.ts
 
 # personal design reference (screenshots of other products, not project source)
 /UI design Guide/
+
+# ExamLedger modular monolith
+/backend/target/
+/frontend/node_modules/
+/frontend/.next/
+/frontend/out/
+!.env.example
+/backups/
