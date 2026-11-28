@@ -1,10 +1,10 @@
-package com.examledger.platform;
+package com.examledger;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@SpringBootApplication(scanBasePackages = "com.examledger")
+@SpringBootApplication
 @EnableScheduling
 public class ExamLedgerApplication {
     public static void main(String[] args) {
