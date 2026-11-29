@@ -57,3 +57,5 @@ next-env.d.ts
 
 /data/
 /backend/data/
+/migration-output/
+__pycache__/

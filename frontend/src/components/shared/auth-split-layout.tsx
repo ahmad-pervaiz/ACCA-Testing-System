@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, CheckCircle2, BookOpenCheck } from "lucide-react";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { SCHOOL_NAME } from "@/lib/constants";
 
 export const HEADLINE = "Where every mock brings exam day closer.";
@@ -66,7 +65,7 @@ export function AuthSplitLayout({
 
       <main className="relative flex flex-1 flex-col items-center justify-center bg-background px-6 py-16 sm:px-12">
         <div className="absolute right-6 top-6 sm:right-8 sm:top-8">
-          <ThemeToggle />
+          
         </div>
         <div className="w-full max-w-sm">{children}</div>
       </main>

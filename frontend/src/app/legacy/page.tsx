@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { GraduationCap, ShieldCheck, ArrowRight } from "lucide-react";
 import { SCHOOL_NAME } from "@/lib/constants";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { FEATURES, HEADLINE } from "@/components/shared/auth-split-layout";
 import { Button } from "@/components/ui/button";
 
@@ -20,7 +19,7 @@ export default function Home() {
       />
 
       <div className="absolute right-6 top-6 sm:right-8 sm:top-8">
-        <ThemeToggle />
+        
       </div>
 
       <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-10 py-12 text-center">

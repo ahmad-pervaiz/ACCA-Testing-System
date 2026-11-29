@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import { Shell } from '@/components/examledger/shell';
+export default function Page(){return <Shell><section className="mx-auto max-w-2xl rounded-xl border border-border bg-white p-8"><h1 className="text-3xl font-semibold">Account settings</h1><h2 className="mt-8 text-xl font-semibold">Password and account security</h2><p className="mt-3 text-muted-foreground">Request a secure password reset using your registered email. Changing your password signs out existing sessions.</p><Link href="/forgot-password" className="el-button mt-6 inline-block">Change password</Link></section></Shell>;}
