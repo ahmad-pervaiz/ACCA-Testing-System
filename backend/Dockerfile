@@ -7,7 +7,7 @@ RUN mvn -B verify
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN groupadd --system examledger && useradd --system --gid examledger examledger
+RUN groupadd --system examledger && useradd --system --gid examledger examledger && mkdir -p /app/data && chown examledger:examledger /app/data
 COPY --from=build /workspace/target/examledger-api-0.1.0-SNAPSHOT.jar app.jar
 USER examledger
 EXPOSE 8080

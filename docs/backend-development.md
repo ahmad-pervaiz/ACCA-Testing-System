@@ -1,6 +1,6 @@
 # Backend development
 
-The backend is an incremental replacement inside the existing repository. The legacy Next.js application remains at the repository root until its move and API cutover are validated. Creating database tables does not implement the corresponding product features.
+The backend is an incremental replacement inside the existing repository. The existing Next.js application now resides in frontend/, alongside new Java-backed screens. Legacy routes remain available for migration continuity. Creating database tables does not implement the corresponding product features.
 
 ## Local prerequisites
 
@@ -13,7 +13,7 @@ Java 21, Maven 3.9+, Docker Compose, Node 22 and npm. No paid services are requi
 
 Alternatively, `docker compose up --build` builds and starts the backend with PostgreSQL. The local Compose ports bind only to loopback. Production requires HTTPS and secure cookies; the local Compose cookie override is not production configuration.
 
-The default security policy denies anonymous API access, retains CSRF protection and disables form/basic authentication. Account workflows are a separate migration milestone. API documentation is disabled by default; when enabled, it requires an administrator.
+The default security policy denies anonymous API access, retains CSRF protection and disables form/basic authentication. Account workflows are implemented; see identity-and-classrooms.md. API documentation is disabled by default; when enabled, it requires an administrator.
 
 ## Schema ownership
 
@@ -25,9 +25,9 @@ Teacher-owned relationships use composite foreign keys to prevent linking a clas
 
 ```sh
 mvn -B -f backend/pom.xml verify
-npm run lint
-npx tsc --noEmit
+npm --prefix frontend run lint
+npm --prefix frontend run build -- --webpack
 node tests/legacy-exam.test.mjs
 ```
 
-Use a disposable database for migration tests. Never point tests at production. The backend Docker build runs unit/security tests; PostgreSQL integration checks are recorded separately until automated in CI.
+Use a disposable database for migration tests. Never point tests at production. The backend Docker build runs unit/security tests; PostgreSQL integration checks run with EXAMLEDGER_DB_TESTS=true; the CI draft includes a disposable PostgreSQL service.
