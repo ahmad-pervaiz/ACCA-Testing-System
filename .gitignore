@@ -54,3 +54,6 @@ next-env.d.ts
 /frontend/out/
 !.env.example
 /backups/
+
+/data/
+/backend/data/

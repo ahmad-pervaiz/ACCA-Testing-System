@@ -31,6 +31,10 @@ public class AccountMailWorker {
         int tries = ((Number)job.get("attempts")).intValue() + 1;
         try {
             var payload = json.readTree((String)job.get("payload"));
+            if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from account_tokens where token_hash=? and consumed_at is null and expires_at>now())", Boolean.class, com.examledger.identity.IdentityService.digest(payload.get("token").asText())))) {
+                jdbc.update("update background_jobs set status='FAILED',payload='{}'::jsonb,last_error='Token expired or consumed' where id=?", id);
+                return;
+            }
             boolean verify = payload.get("purpose").asText().equals("VERIFY_EMAIL");
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(from); message.setTo(payload.get("email").asText());
