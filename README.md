@@ -1,163 +1,79 @@
-# RISE School of Accountancy — ACCA CBT Examination System
+# ExamLedger
 
-A 100%-free Computer-Based Testing platform: the teacher creates mock exams
-from JSON, students sit an authentic ACCA-style CBT with a tamper-resistant
-timer and instant, itemized feedback, and the teacher gets one centralized,
-filterable results view — with **no paid services anywhere** in the stack.
+**Learn. Practice. Achieve.**
 
-## Tech Stack
+An incremental migration of the existing ACCA Testing System to a multi-teacher educational platform using Next.js, Java 21, Spring Boot and PostgreSQL.
 
-- **Frontend/Backend:** Next.js 16 (App Router), React 19, TypeScript,
-  Tailwind CSS v4, Server Actions
-- **"Database":** Google Sheets, via a Google Apps Script Web App
-  (`google-apps-script/Code.gs`) — completely free, no usage limits that a
-  small school would ever hit
-- **Auth:** a single hardcoded faculty account (email + server-side
-  password), and real student accounts (email + salted-password-hash in a
-  `Students` sheet, since RISE issues no institutional email to derive a
-  login from) — both backed by a signed cookie, no auth provider
-- **Exam timer:** server-anchored in a `Sessions` sheet — a student can
-  refresh, close the tab, or switch devices and the countdown is exactly
-  where it should be
+> Migration in progress. Accounts, classrooms, examinations, learning resources, assignments and analytics are implemented in the new backend. The original examination portal remains available until real-data reconciliation and production acceptance are complete. This is not yet a production-ready replacement.
 
-## Why Google Apps Script is more than "a database"
+## Repository
 
-Google Sheets has no Row Level Security, so `Code.gs` plays that role
-itself — it's the real trust boundary, not just storage:
-
-- `getMockForExam` **never returns `correct_option`/`explanation`** —
-  those fields are stripped before the JSON leaves the script
-- `submitExam` **re-reads the answer key itself and grades server-side** —
-  it never trusts a score the browser sends
-- Every teacher write (create/update/publish/archive a mock) requires
-  `TEACHER_TOKEN`, a secret only this app's server ever holds
-  (`GOOGLE_SCRIPT_TEACHER_TOKEN` — never sent to the browser, even though
-  student-facing calls also go through Next.js's server, never directly
-  from the browser, despite the `NEXT_PUBLIC_` prefix on the script URL)
-
-## 1. Deploy the Google Apps Script backend
-
-1. Create a new Google Sheet (sheets.new). **Extensions → Apps Script.**
-2. Delete the default `Code.gs` contents and paste in the whole of
-   `google-apps-script/Code.gs` from this repo.
-3. Run the `setup` function once (function picker at the top → `setup` →
-   ▶ Run). Grant the permissions it asks for.
-4. Open **View → Executions** (or **View → Logs**) and copy the
-   `TEACHER_TOKEN` value it printed.
-5. **Deploy → New deployment → type "Web app"**:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-6. Copy the Web app URL it gives you (ends in `/exec`).
-
-Whenever you edit `Code.gs` afterwards, you must create a new deployment
-(or a new version under **Manage deployments**) for the change to go live —
-Apps Script Web Apps are versioned, not live-reloaded.
-
-## 2. Configure the app
-
-```bash
-cp .env.local.example .env.local
+```text
+frontend/             Existing Next.js application and ExamLedger UI
+backend/              Java 21 Spring Boot modular monolith
+backend/src/main/resources/db/migration/  Flyway schema migrations
+docs/                 Architecture, validation and operational guides
+scripts/              Database backup and local integration checks
+tests/                Legacy regression and HTTP smoke tests
+.github/              Ownership and contribution templates
+docs/ci/              CI workflow draft awaiting GitHub authorization
+google-apps-script/   Legacy backend retained for migration
 ```
 
-Fill in:
+## Run locally
 
-- `NEXT_PUBLIC_GOOGLE_SCRIPT_URL` — the Web app URL from step 1.6
-- `GOOGLE_SCRIPT_TEACHER_TOKEN` — the token from step 1.4
-- `TEACHER_PASSWORD` — pick a password for the one faculty login
-- `SESSION_SECRET` — any long random string (`openssl rand -hex 32`)
+Install Java 21, Maven 3.9+, Node 22 and Docker Compose. Copy `.env.example` to `.env` and set a random database password.
 
-## 3. Install & run
-
-```bash
-npm install
-npm run dev
+```sh
+docker compose up -d database
+# Export DATABASE_PASSWORD from your private local configuration.
+mvn -f backend/pom.xml spring-boot:run
 ```
 
-- Faculty: `/teacher/login` with `alipervaiz.ca269@gmail.com` (or whatever
-  you set `NEXT_PUBLIC_TEACHER_EMAIL` to) + `TEACHER_PASSWORD`
-- Students: `/student/register` once (Name, email, Student ID, batch,
-  password), then `/student/login` with **email** + password. Students
-  outside RISE (no RISE ID) can register too — pick "External /
-  Self-Study" as the batch and make up any Student ID. Forgot password?
-  `/student/forgot-password` emails a reset link via `MailApp` (free —
-  sends through the deploying Google account's own Gmail).
+For local HTTP only, set `SESSION_COOKIE_SECURE=false` for the backend. Production requires HTTPS and secure cookies.
 
-> If your project directory lives on an NTFS/exFAT mount, `node_modules`
-> there is extremely slow. Symlink it to a native-filesystem location
-> instead: `mkdir -p ~/.cache/<project>-node_modules && ln -s ~/.cache/<project>-node_modules node_modules`.
+In another terminal:
 
-## The trade-off, stated plainly
-
-Students **are** authenticated — registration collects Name, a personal
-email, a Student ID, batch, and a password; login checks **email** +
-password against a salted hash stored in the `Students` sheet
-(`google-apps-script/Code.gs` -> `hashPassword_`). Login is by email
-rather than the Student ID specifically so students with no RISE ID can
-still register and sit mocks. The one real trade-off: Apps Script has no
-bcrypt/argon2 library, so the hash is salted SHA-256 — far better than
-plaintext, but weaker than a proper password-hashing algorithm if the
-underlying Sheet were ever exposed. For a school's practice-mock tool this
-is a reasonable line to draw for a zero-infrastructure backend; it's not
-what you'd want for anything holding real financial or personal data.
-Duplicate exam attempts are still blocked (one result per mock+Student ID,
-enforced in `Code.gs`), and the teacher's own account is a separate,
-server-only password check.
-
-Password reset never reveals whether an email is registered — asking for
-a reset always responds the same way whether or not that address has an
-account (`requestPasswordReset_` in `Code.gs`).
-
-## Creating a mock (teacher)
-
-Go to `/teacher/create-mock` and either drop a `.json` file or paste raw
-JSON:
-
-```json
-{
-  "mock_name": "FA1 Mock 01",
-  "subject": "FA1",
-  "time_limit_minutes": 120,
-  "pass_percentage": 50,
-  "questions": [
-    {
-      "question_number": 1,
-      "question_text": "Which of the following is a current asset?",
-      "option_a": "Land",
-      "option_b": "Inventory",
-      "option_c": "Goodwill",
-      "option_d": "Machinery",
-      "correct_option": "B",
-      "explanation": "Inventory converts to cash within one operating cycle.",
-      "marks": 2
-    }
-  ]
-}
+```sh
+cd frontend
+npm ci
+npm run dev -- --hostname 127.0.0.1 --port 3000 --webpack
 ```
 
-It's validated live (schema + duplicate question numbers) with a preview
-before you can continue. After that you land on the review screen to
-double-check questions, set the time limit/pass mark, assign batches, and
-publish.
+Open http://localhost:3000. Next.js forwards `/api` to http://127.0.0.1:8080; configure `BACKEND_URL` to change it. PostgreSQL uses loopback port 55432. `docker compose up --build` can build/run the backend instead of local Maven.
 
-## Project structure
+Email verification requires configured SMTP and `MAIL_ENABLED=true`. For local development, `docker compose up -d mail` provides SMTP on port 1025 and a private inbox at http://localhost:8025; it sends no external email. See [identity and classroom setup](docs/identity-and-classrooms.md) for email and one-time administrator provisioning. No default credentials are provided. Existing Sheets accounts are not automatically imported.
 
+## Validation
+
+```sh
+npm --prefix frontend run lint
+npm --prefix frontend run build -- --webpack
+node tests/legacy-exam.test.mjs
+mvn -B -f backend/pom.xml verify
+# With the isolated local database running and .env configured:
+python3 scripts/run-backend-checks.py
 ```
-google-apps-script/Code.gs   The entire backend — deploy this to Google
-src/
-  app/
-    student/                 Student sign-in (no password) + dashboard
-    teacher/                 Faculty login, create-mock, review/edit, results
-    exam/[mockId]/            Pre-exam screen, live CBT engine, result review
-  components/
-    ui/                       Small hand-rolled primitives
-    shared/                    Brand header, portal shell/nav
-  lib/
-    actions/                   Server Actions (auth, mocks, exam)
-    sheets.ts                  The only place that talks to Apps Script
-    session.ts                 Signed-cookie session (HMAC-SHA256, no DB)
-    mockSchema.ts               Zod schema for the teacher's JSON upload
-    auth.ts, types.ts, constants.ts, utils.ts
-  store/examStore.ts           Zustand store mirroring the live exam session
-  proxy.ts                     Route protection by role (Next 16's renamed
-                                "middleware" — reads the session cookie)
-```
+
+Backend database tests require `EXAMLEDGER_DB_TESTS=true` and database credentials; otherwise they are skipped. The CI draft supplies a disposable PostgreSQL service when activated. A green unit-only build must not be described as a database integration pass.
+
+## Migration documentation
+
+- [Verified checks and outstanding acceptance work](docs/validation-status.md)
+- [Assessment and target architecture](docs/migration-assessment.md)
+- [Backend development](docs/backend-development.md)
+- [Accounts and classroom enrollment](docs/identity-and-classrooms.md)
+- [Legacy test baseline and limitations](docs/testing-baseline.md)
+- [Examination engine](docs/examination-engine.md)
+- [Learning resources and analytics](docs/learning-and-analytics.md)
+- [Legacy import utility](docs/legacy-data-migration.md)
+- [CI authorization status](docs/ci/README.md)
+- [Backup and recovery](docs/backup-and-restore.md)
+- [Contribution and Git workflow](CONTRIBUTING.md)
+- [Original application setup](docs/legacy-setup.md)
+
+The original application is preserved under the existing student, teacher and examination URLs, with an entry at `/legacy`. Its setup now runs from `frontend/`; its Apps Script source remains at the repository root. Do not disable Sheets or discard exports before reconciliation and cutover testing.
+
+## Remaining migration work
+
+Production cutover, full browser/load testing, external object-storage integration, binary assignment submissions and additional content-preview support remain pending. The current implementation includes manual questions and reusable banks, immutable examination revisions, server grading/timing, resource sharing, text assignments, CSV/Excel/PDF reports, reminders and a rehearsed legacy-import utility. GitHub CI activation requires workflow authorization. The Design B HTML and separate master specification were not available; current styling follows the supplied palette and text. See each milestone document for actual validation rather than assuming planned functionality is complete.
