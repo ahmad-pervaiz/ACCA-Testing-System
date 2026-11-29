@@ -1,0 +1,79 @@
+@import "tailwindcss";
+:root {
+  color-scheme: light;
+  --background: #F6F8FA; --surface: #FFFFFF; --surface-muted: #E8F3EF;
+  --foreground: #142B32; --muted-foreground: #62736F; --border: #DCE5E2;
+  --brand: #146B59; --brand-foreground: #FFFFFF; --brand-light: #E8F3EF;
+  --accent: #146B59; --accent-foreground: #FFFFFF;
+  --success: #146B59; --success-bg: #E8F3EF; --danger: #B42318; --danger-bg: #FEF3F2;
+  --warning: #92400E; --warning-bg: #FFFBEB; --info: #24557A; --info-bg: #EFF6FF;
+  --hero: #103D36; --hero-foreground: #FFFFFF; --hero-muted: #C8DED6;
+  --hero-border: #346359; --hero-chip: #174B41; --radius: 0.625rem;
+  --font-geist-sans: Arial, Helvetica, sans-serif;
+  --font-geist-mono: ui-monospace, monospace;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-light: var(--brand-light);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-border: var(--hero-border);
+  --color-hero-chip: var(--hero-chip);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+* {
+  border-color: var(--border);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  opacity: 0;
+  animation: fade-up 0.6s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+.el-input { display: block; width: 100%; margin-top: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; background: white; font: inherit; }
+.el-button { padding: .75rem 1rem; border-radius: .5rem; background: var(--brand); color: white; font-weight: 600; cursor: pointer; }
+.el-button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 3px solid #146B59; outline-offset: 3px; }

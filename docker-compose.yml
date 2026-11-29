@@ -1,0 +1,51 @@
+name: examledger
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: examledger
+      POSTGRES_USER: examledger
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - examledger_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U examledger -d examledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/examledger
+      DATABASE_USER: examledger
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      MAIL_ENABLED: "true"
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - examledger_objects:/app/data
+    depends_on:
+      mail:
+        condition: service_started
+      database:
+        condition: service_healthy
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+volumes:
+  examledger_objects:
+  examledger_database:
